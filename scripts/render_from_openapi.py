@@ -41,6 +41,7 @@ from lxml import etree
 
 from compare_openapi_doc import ERROR_ROWS, pair
 from doc_meta import UniqueKeyLoader, cover_version, load as load_meta
+from docx_toc import cache_toc
 from doc_planned import load as load_planned, merge as merge_planned
 from propose_history import read_snapshot, signatures
 from extract_doc_contract import TABLE_KINDS, cell_text, extract, para_text, qn, style_of, to_key
@@ -1977,6 +1978,8 @@ def render(seed, contract_path, out, meta=None, descriptions=None, naming=None, 
     drop_half_bookmarks(root, stats)
     unlink_dangling(root, stats)
     stamp = apply_meta(body, meta, stats) if meta else None
+    if skeleton:
+        cache_toc(body)
 
     # Enforce the template's System Connection Information widths so the
     # packaged document passes check_frame_format's exact column check.
