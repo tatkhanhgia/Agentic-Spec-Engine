@@ -54,3 +54,7 @@ This directory contains the runtime scripts used for the GoPaperless DOCX workfl
 - `.claude/skills/docx/` contains generic DOCX skill assets and helpers.
 - `.claude/skills/gopaperless-docx/` contains project-specific workflow instructions.
 - `scripts/` contains the project runtime logic that this repository actually uses.
+
+### Table of contents
+
+Skeleton renders save a clickable table of contents from the generated headings. Page numbers are calculated by Word when it refreshes the native table of contents field.
