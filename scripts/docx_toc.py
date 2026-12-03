@@ -6,6 +6,8 @@ from lxml import etree
 
 from extract_doc_contract import para_text, qn, style_of
 
+REGULAR_WEIGHT_CHAPTERS = {"request/response object", "relative object", "enumeration"}
+
 
 def cache_toc(body):
     """Replace the skeleton's old field result with links to current headings.
@@ -58,7 +60,11 @@ def _write_result(body, content, paragraphs, index):
     for paragraph in paragraphs[index + 1:-1]:
         content.remove(paragraph)
 
+    chapter = ""
     for offset, (heading, title, level) in enumerate(headings):
+        if level == "1":
+            chapter = re.sub(r"\s*/\s*", "/", title).casefold()
+        regular_weight_child = level != "1" and chapter in REGULAR_WEIGHT_CHAPTERS
         while f"_SpecToc{next_id}" in names:
             next_id += 1
         name = f"_SpecToc{next_id}"
@@ -71,7 +77,17 @@ def _write_result(body, content, paragraphs, index):
         if offset:
             props = etree.SubElement(entry, qn("pPr"))
             etree.SubElement(props, qn("pStyle"), {qn("val"): f"TOC{level}"})
+            if level == "1":
+                etree.SubElement(props, qn("spacing"), {qn("before"): "160"})
+            elif regular_weight_child:
+                indent = "360" if level == "2" else "720"
+                etree.SubElement(props, qn("ind"), {qn("left"): indent, qn("firstLine"): "0"})
             closing.addprevious(entry)
         link = etree.SubElement(entry, qn("hyperlink"), {qn("anchor"): name})
         run = etree.SubElement(link, qn("r"))
+        if level == "1" or regular_weight_child:
+            props = etree.SubElement(run, qn("rPr"))
+            bold = "1" if level == "1" else "0"
+            etree.SubElement(props, qn("b"), {qn("val"): bold})
+            etree.SubElement(props, qn("bCs"), {qn("val"): bold})
         etree.SubElement(run, qn("t")).text = title
