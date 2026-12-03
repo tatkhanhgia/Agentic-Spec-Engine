@@ -66,7 +66,7 @@ class PaginateTocTest(unittest.TestCase):
             bold = link.find(f"{qn('r')}/{qn('rPr')}/{qn('b')}")
             self.assertEqual(bold.get(qn("val")), "0")
 
-    def test_formats_object_chapter_children_without_changing_other_chapters(self):
+    def test_formats_object_and_enumeration_children_without_changing_other_chapters(self):
         body = etree.fromstring(f"""
         <w:body xmlns:w="{WORD_NS}">
           <w:sdt><w:sdtContent>
@@ -78,7 +78,7 @@ class PaginateTocTest(unittest.TestCase):
           </w:sdtContent></w:sdt>
         </w:body>
         """)
-        for level, title in [(1, "API Specification"), (1, "REQUEST/RESPONSE OBJECT"),
+        for level, title in [(1, "API Specification"), (2, "Other API"), (1, "REQUEST/RESPONSE OBJECT"),
                              (2, "Response DTO"), (3, "Nested DTO"),
                              (1, "RELATIVE OBJECT"), (2, "Relative DTO"), (1, "ENUMERATION"), (2, "WorkflowMode")]:
             heading = etree.SubElement(body, qn("p"))
@@ -88,16 +88,16 @@ class PaginateTocTest(unittest.TestCase):
 
         cache_toc(body)
         entries = {link.find(f"{qn('r')}/{qn('t')}").text: link for link in body.iter(qn("hyperlink"))}
-        for title in ("REQUEST/RESPONSE OBJECT", "RELATIVE OBJECT"):
+        for title in ("REQUEST/RESPONSE OBJECT", "RELATIVE OBJECT", "ENUMERATION"):
             link = entries[title]
             self.assertEqual(link.find(f"{qn('r')}/{qn('rPr')}/{qn('b')}").get(qn("val")), "1")
             spacing = link.getparent().find(f"{qn('pPr')}/{qn('spacing')}")
             self.assertEqual(spacing.get(qn("before")), "160")
-        for title, left in [("Response DTO", "360"), ("Nested DTO", "720"), ("Relative DTO", "360")]:
+        for title, left in [("Response DTO", "360"), ("Nested DTO", "720"), ("Relative DTO", "360"), ("WorkflowMode", "360")]:
             link = entries[title]
             self.assertEqual(link.find(f"{qn('r')}/{qn('rPr')}/{qn('b')}").get(qn("val")), "0")
             self.assertEqual(link.getparent().find(f"{qn('pPr')}/{qn('ind')}").get(qn("left")), left)
-        self.assertIsNone(entries["WorkflowMode"].find(f"{qn('r')}/{qn('rPr')}"))
+        self.assertIsNone(entries["Other API"].find(f"{qn('r')}/{qn('rPr')}"))
 
 
 
