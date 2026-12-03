@@ -66,7 +66,7 @@ class PaginateTocTest(unittest.TestCase):
             bold = link.find(f"{qn('r')}/{qn('rPr')}/{qn('b')}")
             self.assertEqual(bold.get(qn("val")), "0")
 
-    def test_formats_request_response_children_without_changing_other_chapters(self):
+    def test_formats_object_chapter_children_without_changing_other_chapters(self):
         body = etree.fromstring(f"""
         <w:body xmlns:w="{WORD_NS}">
           <w:sdt><w:sdtContent>
@@ -80,7 +80,7 @@ class PaginateTocTest(unittest.TestCase):
         """)
         for level, title in [(1, "API Specification"), (1, "REQUEST/RESPONSE OBJECT"),
                              (2, "Response DTO"), (3, "Nested DTO"),
-                             (1, "RELATIVE OBJECT"), (2, "Other DTO")]:
+                             (1, "RELATIVE OBJECT"), (2, "Relative DTO"), (1, "ENUMERATION"), (2, "WorkflowMode")]:
             heading = etree.SubElement(body, qn("p"))
             props = etree.SubElement(heading, qn("pPr"))
             etree.SubElement(props, qn("pStyle"), {qn("val"): f"Heading{level}"})
@@ -93,11 +93,11 @@ class PaginateTocTest(unittest.TestCase):
             self.assertEqual(link.find(f"{qn('r')}/{qn('rPr')}/{qn('b')}").get(qn("val")), "1")
             spacing = link.getparent().find(f"{qn('pPr')}/{qn('spacing')}")
             self.assertEqual(spacing.get(qn("before")), "160")
-        for title, left in [("Response DTO", "360"), ("Nested DTO", "720")]:
+        for title, left in [("Response DTO", "360"), ("Nested DTO", "720"), ("Relative DTO", "360")]:
             link = entries[title]
             self.assertEqual(link.find(f"{qn('r')}/{qn('rPr')}/{qn('b')}").get(qn("val")), "0")
             self.assertEqual(link.getparent().find(f"{qn('pPr')}/{qn('ind')}").get(qn("left")), left)
-        self.assertIsNone(entries["Other DTO"].find(f"{qn('r')}/{qn('rPr')}"))
+        self.assertIsNone(entries["WorkflowMode"].find(f"{qn('r')}/{qn('rPr')}"))
 
 
 
