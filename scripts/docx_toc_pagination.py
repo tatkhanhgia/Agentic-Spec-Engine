@@ -196,7 +196,7 @@ def paginate_toc(docx, executable=None):
             if numbers == previous:
                 write_numbers(links, numbers)
                 final = folder / "final.docx"
-                _write_package(docx, final, {DOCUMENT_XML: _xml(root)})
+                _write_package(docx, final, {DOCUMENT_XML: _xml(root), SETTINGS_XML: _xml(settings)})
                 os.replace(final, docx)
                 return numbers
             write_numbers(layout_links, numbers)
