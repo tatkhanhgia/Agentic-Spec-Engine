@@ -57,4 +57,9 @@ This directory contains the runtime scripts used for the GoPaperless DOCX workfl
 
 ### Table of contents
 
-Skeleton renders save a clickable table of contents from the generated headings. Page numbers are calculated by Word when it refreshes the native table of contents field.
+Skeleton renders save a clickable table of contents from the generated headings.
+For release builds, pass `--paginate-toc` to save page numbers based on the
+LibreOffice layout. Install LibreOffice Writer and the Python requirements first.
+Set `DOCX_SOFFICE` if LibreOffice is outside PATH. The renderer measures page
+positions again with the numbers in place and fails if they do not stabilize.
+Word can still refresh the native field if the document repaginates.
