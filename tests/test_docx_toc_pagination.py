@@ -9,6 +9,7 @@ from lxml import etree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
+from docx_toc import cache_toc
 from docx_toc_pagination import DOCUMENT_XML, SETTINGS_XML, paginate_toc
 from extract_doc_contract import qn
 
@@ -30,7 +31,7 @@ class PaginateTocTest(unittest.TestCase):
               </w:p>
               <w:p>
                 <w:pPr><w:pStyle w:val="TOC2"/></w:pPr>
-                <w:hyperlink w:anchor="_SpecToc2"><w:r><w:t>Second</w:t></w:r></w:hyperlink>
+                <w:hyperlink w:anchor="_SpecToc2"><w:r><w:rPr><w:b w:val="0"/></w:rPr><w:t>Second</w:t></w:r></w:hyperlink>
               </w:p>
               <w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>
             </w:sdtContent></w:sdt>
@@ -61,6 +62,43 @@ class PaginateTocTest(unittest.TestCase):
                        for link in output.iter(qn("hyperlink"))}
             self.assertEqual(entries, {"_SpecToc1": ["First", "3"], "_SpecToc2": ["Second", "5"]})
             self.assertEqual(saved_settings.find(qn("updateFields")).get(qn("val")), "false")
+            link = output.findall(".//" + qn("hyperlink"))[1]
+            bold = link.find(f"{qn('r')}/{qn('rPr')}/{qn('b')}")
+            self.assertEqual(bold.get(qn("val")), "0")
+
+    def test_formats_request_response_children_without_changing_other_chapters(self):
+        body = etree.fromstring(f"""
+        <w:body xmlns:w="{WORD_NS}">
+          <w:sdt><w:sdtContent>
+            <w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr>
+              <w:r><w:instrText> TOC \\h </w:instrText></w:r>
+              <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+            </w:p>
+            <w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>
+          </w:sdtContent></w:sdt>
+        </w:body>
+        """)
+        for level, title in [(1, "API Specification"), (1, "REQUEST/RESPONSE OBJECT"),
+                             (2, "Response DTO"), (3, "Nested DTO"),
+                             (1, "RELATIVE OBJECT"), (2, "Other DTO")]:
+            heading = etree.SubElement(body, qn("p"))
+            props = etree.SubElement(heading, qn("pPr"))
+            etree.SubElement(props, qn("pStyle"), {qn("val"): f"Heading{level}"})
+            etree.SubElement(etree.SubElement(heading, qn("r")), qn("t")).text = title
+
+        cache_toc(body)
+        entries = {link.find(f"{qn('r')}/{qn('t')}").text: link for link in body.iter(qn("hyperlink"))}
+        for title in ("REQUEST/RESPONSE OBJECT", "RELATIVE OBJECT"):
+            link = entries[title]
+            self.assertEqual(link.find(f"{qn('r')}/{qn('rPr')}/{qn('b')}").get(qn("val")), "1")
+            spacing = link.getparent().find(f"{qn('pPr')}/{qn('spacing')}")
+            self.assertEqual(spacing.get(qn("before")), "160")
+        for title, left in [("Response DTO", "360"), ("Nested DTO", "720")]:
+            link = entries[title]
+            self.assertEqual(link.find(f"{qn('r')}/{qn('rPr')}/{qn('b')}").get(qn("val")), "0")
+            self.assertEqual(link.getparent().find(f"{qn('pPr')}/{qn('ind')}").get(qn("left")), left)
+        self.assertIsNone(entries["Other DTO"].find(f"{qn('r')}/{qn('rPr')}"))
+
 
 
 if __name__ == "__main__":

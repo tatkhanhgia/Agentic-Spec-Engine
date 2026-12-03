@@ -61,7 +61,9 @@ def _align_page_numbers(links, styles):
         props = paragraph.find(qn("pPr"))
         tabs = props.find(qn("tabs"))
         if tabs is None:
-            tabs = etree.SubElement(props, qn("tabs"))
+            tabs = etree.Element(qn("tabs"))
+            style = props.find(qn("pStyle"))
+            props.insert(props.index(style) + 1 if style is not None else 0, tabs)
             etree.SubElement(tabs, qn("tab"), right.attrib)
         for position in left_tabs.get(style_of(paragraph), []):
             tabs.insert(0, etree.Element(qn("tab"), {qn("val"): "clear", qn("pos"): position}))
@@ -172,7 +174,8 @@ def paginate_toc(docx, executable=None):
     def write_numbers(elements, numbers):
         for name, link in elements.items():
             run = link.find(qn("r"))
-            for child in list(run)[1:]:
+            title = run.find(qn("t"))
+            for child in list(run)[run.index(title) + 1:]:
                 run.remove(child)
             etree.SubElement(run, qn("tab"))
             etree.SubElement(run, qn("t")).text = str(numbers[name])
