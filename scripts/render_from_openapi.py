@@ -34,6 +34,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import zipfile
 
 import yaml
@@ -2018,7 +2019,11 @@ def main():
                              "(with --skeleton; a seed document already holds them)")
     parser.add_argument("--allow-stale-history", action="store_true",
                         help="render although the API changed since the last history entry")
+    parser.add_argument("--paginate-toc", action="store_true",
+                        help="save page numbers using LibreOffice (requires --skeleton)")
     args = parser.parse_args()
+    if args.paginate_toc and not args.skeleton:
+        parser.error("--paginate-toc needs --skeleton")
     if os.path.exists(args.out) and os.path.samefile(args.seed, args.out):
         sys.exit("Output must not be the seed document")
     meta = None
@@ -2062,7 +2067,24 @@ def main():
             naming = load_naming(args.objects)
         except (ValueError, yaml.YAMLError) as exc:
             sys.exit("invalid object naming file: %s" % exc)
-    stats = render(args.seed, args.contract, args.out, meta, descriptions, naming, args.skeleton, planned=planned)
+    def render_to(path):
+        return render(args.seed, args.contract, path, meta, descriptions, naming,
+                      args.skeleton, planned=planned)
+
+    if args.paginate_toc:
+        from docx_toc_pagination import paginate_toc
+
+        try:
+            with tempfile.TemporaryDirectory(prefix=".docx-pagination-", dir=os.path.dirname(os.path.abspath(args.out))) as work:
+                staged = os.path.join(work, "paginated.docx")
+                stats = render_to(staged)
+                pages = paginate_toc(staged, os.environ.get("DOCX_SOFFICE"))
+                os.replace(staged, args.out)
+        except (ValueError, OSError, ImportError) as exc:
+            sys.exit(f"TOC pagination failed: {exc}")
+        stats["TOC page numbers saved"] = len(pages)
+    else:
+        stats = render_to(args.out)
     for k, v in stats.items():
         print("%-34s: %d" % (k, v))
     print("wrote %s" % args.out)
