@@ -180,6 +180,8 @@ class Spec:
                 "description": " ".join(str(prop.get("description")
                                             or resolved.get("description", "")).split()),
             }
+            if prop.get("x-doc-status") == "not-implemented":
+                row["status"] = "not-implemented"
             ref = self.ref_name(prop)
             if ref:
                 row["ref"] = ref

@@ -105,6 +105,11 @@ document with blank Presence cells because no check guarded this column;
 Presence cell is blank. The value itself must come from the backend code or the
 owner — the check guards completeness only, it cannot validate correctness.
 
+The renderer writes attribute names in Verdana 11 pt. Yellow review marks on
+template rows are not copied into newly generated fields. To explicitly mark
+an unsupported OpenAPI property, set `x-doc-status: not-implemented` on that
+property. In seed-based renders, a matching field's existing marks are kept.
+
 ### 2.5. Table Border Rule Lookup
 
 | Section Heading | Table Borders | Cell Borders | Border Size | Border Color | Apply Cell Borders | Usage |
