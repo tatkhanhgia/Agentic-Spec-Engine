@@ -46,8 +46,8 @@ from docx_toc import cache_toc
 from doc_planned import load as load_planned, merge as merge_planned
 from propose_history import read_snapshot, signatures
 from extract_doc_contract import TABLE_KINDS, cell_text, extract, para_text, qn, style_of, to_key
-from fix_docx_format import (parse_table_property_rules,
-                             normalize_connection_table_widths)
+from fix_docx_format import (ensure_rPr_first, normalize_connection_table_widths,
+                             parse_table_property_rules, set_fonts, set_shd, set_size)
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 FORMAT_TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -105,6 +105,14 @@ def fallback_rows(body):
     return found
 
 
+def remove_donor_review_marks(row):
+    """Drop yellow draft markings inherited from an unrelated template row."""
+    for node in list(row.iter(qn("shd"), qn("highlight"))):
+        if (node.tag == qn("shd") and node.get(qn("fill"), "").upper() == "FFFF00"
+                or node.tag == qn("highlight") and node.get(qn("val")) == "yellow"):
+            node.getparent().remove(node)
+
+
 def rebuild_table(tbl, kind, fields, stats, fallback, fresh=False, linker=None, wording=None):
     """Rebuild a table's data rows from `fields`.
 
@@ -152,6 +160,7 @@ def rebuild_table(tbl, kind, fields, stats, fallback, fresh=False, linker=None, 
         tr = copy.deepcopy(old if old is not None else template)
         cells = tr.findall(qn("tc"))
         if old is None:
+            remove_donor_review_marks(tr)
             stats["rows added"] += 1
             set_cell_text(cells[2], f["type"])
         else:
@@ -171,7 +180,18 @@ def rebuild_table(tbl, kind, fields, stats, fallback, fresh=False, linker=None, 
         elif old is not None and cell_text(cells[2]) != f["type"]:
             set_cell_text(cells[2], f["type"])
             stats["types rewritten"] += 1
-        set_cell_text(cells[1], f["name"])
+        name_cell = cells[1]
+        set_cell_text(name_cell, f["name"])
+        name_run = name_cell.find(f"{qn('p')}/{qn('r')}")
+        rPr = ensure_rPr_first(name_run)
+        set_fonts(rPr, "Verdana")
+        set_size(rPr, 22)
+        if f.get("status") == "not-implemented":
+            properties = name_cell.find(qn("tcPr"))
+            if properties is None:
+                properties = etree.Element(qn("tcPr"))
+                name_cell.insert(0, properties)
+            set_shd(properties, "FFFF00")
         set_cell_text(cells[3], f["presence"])
         spec_text = f["description"].replace("`", "")
         if wording is not None:
